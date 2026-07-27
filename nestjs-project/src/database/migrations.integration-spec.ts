@@ -14,6 +14,12 @@ const MANAGED_TABLES = [
   'verification_tokens',
 ];
 
+// Enum types created by the migrations under test. `DROP TABLE ... CASCADE`
+// does not remove them, so they survive the cleanup below and make the next
+// run fail on `CREATE TYPE ... already exists`. Add an entry here whenever a
+// migration in this suite introduces a new enum.
+const MANAGED_TYPES = ['verification_tokens_type_enum'];
+
 describe('Database migrations (integration)', () => {
   let dataSource: DataSource;
 
@@ -37,6 +43,13 @@ describe('Database migrations (integration)', () => {
       ),
       dataSource.query(`DROP TABLE IF EXISTS "migrations" CASCADE`),
     ]);
+
+    // Types must be dropped after the tables that reference them.
+    await Promise.all(
+      MANAGED_TYPES.map((type) =>
+        dataSource.query(`DROP TYPE IF EXISTS "public"."${type}"`),
+      ),
+    );
   });
 
   afterAll(async () => {
