@@ -32,4 +32,18 @@ export default tseslint.config(
       "prettier/prettier": ["error", { endOfLine: "auto" }],
     },
   },
+  // Test files only. Jest mocks are inherently untyped: partial entity
+  // fixtures (`{ id: 'u1' } as any`) and `expect(mock.method)` assertions
+  // trip the type-aware rules without pointing at a real defect. Production
+  // code keeps the full strictness above.
+  {
+    files: ['**/*.spec.ts', '**/*-spec.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-assignment': 'warn',
+      '@typescript-eslint/no-unsafe-member-access': 'warn',
+      '@typescript-eslint/no-unsafe-call': 'warn',
+      '@typescript-eslint/no-unsafe-return': 'warn',
+      '@typescript-eslint/unbound-method': 'off',
+    },
+  },
 );
