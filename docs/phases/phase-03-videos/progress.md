@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 4/15 completed
+**SIs:** 5/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -33,9 +33,11 @@
   - `test/jest-e2e.json` tem `rootDir` = `test/`, então o setup file é referenciado como `<rootDir>/../src/test/setup-test-env.ts`.
 
 ### SI-03.5 — QueueModule (BullMQ) e producer de processamento
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 4/4 passing (queue.module.spec.ts, video-processing.producer.integration-spec.ts)
+- **Observations:**
+  - Opções do job incluem `removeOnComplete: 1000` / `removeOnFail: 5000` para não acumular jobs indefinidamente no Redis (o motivo de falha durável fica em `videos.failure_reason`, per TD-11).
+  - Em bullmq 5.81 `queue.client` é tipado como `IRedisClient` (sem `keys`); o isolamento por prefixo é verificado com uma segunda `Queue` no prefixo do worker.
 
 ### SI-03.6 — Iniciar upload: POST /videos (pré-cadastro do rascunho)
 - **Status:** pending
