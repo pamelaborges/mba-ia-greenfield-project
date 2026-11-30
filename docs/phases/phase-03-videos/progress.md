@@ -1,0 +1,82 @@
+# phase-03-videos — Progress
+
+**Status:** in_progress
+**SIs:** 1/15 completed
+
+### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
+- **Status:** completed
+- **Tests:** no tests (Infra); baseline 144 unit/integration + 52 e2e passing after install
+- **Observations:**
+  - A imagem upstream `minio/minio` não é mais publicada (Docker Hub/quay negam pull); usado o fork comunitário `pgsty/minio:RELEASE.2026-08-04T00-00-00Z` (mesma API S3), com healthcheck `mc ready local`.
+  - Porta 6379 do host já estava ocupada; o Redis não publica porta (só API e worker, dentro da rede do Compose, falam com ele).
+  - Porta 3000 do host ocupada por outro container (`ifood`); a porta publicada da API virou `${API_HOST_PORT:-3000}` (default inalterado). Localmente a stack subiu com `API_HOST_PORT=3002`.
+
+### SI-03.2 — Namespaces de configuração de storage, fila e vídeos
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.3 — StorageModule sobre o S3 (MinIO)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.4 — Entidade Video e migration CreateVideos
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.5 — QueueModule (BullMQ) e producer de processamento
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.6 — Iniciar upload: POST /videos (pré-cadastro do rascunho)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.7 — Retomar upload: GET /videos/:publicId/upload
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.8 — Concluir upload: POST /videos/:publicId/complete
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.9 — Worker standalone: WorkerModule, entrypoint e serviço no Compose
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.10 — Integração com o FFmpeg (ffprobe e thumbnail via spawn)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.11 — Processamento do vídeo no worker (status, metadados e thumbnail)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.12 — Faxineiro de rascunhos abandonados (job agendado)
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.13 — Consultar vídeo: GET /videos/:publicId
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.14 — Entrega: streaming, download e thumbnail por redirect pré-assinado
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-03.15 — Documentação de IA e contrato OpenAPI da fase
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
