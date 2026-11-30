@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/15 completed
+**SIs:** 13/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -87,8 +87,8 @@
   - O worker do Compose roda via `ts-node` sem watch, então código novo exige `docker compose restart video-worker` (vai documentado no CLAUDE.md da SI-03.15).
 
 ### SI-03.13 — Consultar vídeo: GET /videos/:publicId
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 6/6 passing (video-response.dto.spec: 3; test/videos-get.e2e-spec: 3 cenários)
 - **Observations:** none
 
 ### SI-03.14 — Entrega: streaming, download e thumbnail por redirect pré-assinado

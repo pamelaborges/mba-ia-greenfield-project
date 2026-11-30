@@ -22,6 +22,7 @@ import {
   toCompleteUploadResponse,
 } from './dto/complete-upload-response.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import { VideoResponseDto } from './dto/video-response.dto';
 import {
   UploadProgressResponseDto,
   toUploadProgressResponse,
@@ -113,5 +114,23 @@ export class VideosController {
   ): Promise<CompleteUploadResponseDto> {
     const video = await this.videosService.completeUpload(publicId, user.sub);
     return toCompleteUploadResponse(video);
+  }
+
+  @Get(':publicId')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Get a video',
+    description:
+      'Returns the lifecycle status (draft → uploaded → processing → ready | failed), extracted metadata and failure reason of a video owned by the caller.',
+  })
+  @ApiResponse({ status: 200, description: 'Video found', type: VideoResponseDto })
+  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
+  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
+  async findOne(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<VideoResponseDto> {
+    const video = await this.videosService.findOwnedOrFail(publicId, user.sub);
+    return VideoResponseDto.fromEntity(video);
   }
 }
