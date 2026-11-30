@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 1/15 completed
+**SIs:** 2/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -12,9 +12,11 @@
   - Porta 3000 do host ocupada por outro container (`ifood`); a porta publicada da API virou `${API_HOST_PORT:-3000}` (default inalterado). Localmente a stack subiu com `API_HOST_PORT=3002`.
 
 ### SI-03.2 — Namespaces de configuração de storage, fila e vídeos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 14/14 passing (env.validation.integration-spec.ts)
+- **Observations:**
+  - Os factories `registerAs` leem `process.env` direto (padrão herdado), então os defaults ficam duplicados no factory e no schema Joi.
+  - `VIDEO_UPLOAD_PART_SIZE_BYTES` tem mínimo de 5 MiB no Joi (limite de parte do S3).
 
 ### SI-03.3 — StorageModule sobre o S3 (MinIO)
 - **Status:** pending
