@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 10/15 completed
+**SIs:** 11/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -73,9 +73,11 @@
   - Falhas do FFmpeg são classificadas pelo stderr: padrões de entrada inválida (`Invalid data found`, `moov atom not found`, etc.) viram `InvalidVideoFileException` (sem retry), e o resto vira `FfmpegProcessException` (retentável). Assim, uma falha de rede lendo a URL pré-assinada não é confundida com arquivo inválido.
 
 ### SI-03.11 — Processamento do vídeo no worker (status, metadados e thumbnail)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 14/14 passing (video-processing.service.spec, video.processor.spec, video-processing.service.integration-spec)
+- **Observations:**
+  - O processor identifica a falha irrecuperável pelo prefixo `INVALID_VIDEO_FILE: ` na mensagem do `UnrecoverableError`, porque o evento `failed` do BullMQ recebe o erro reconstruído, não a instância original.
+  - Vídeos fora de `uploaded`/`processing` (ex.: `failed` pelo faxineiro) são ignorados pelo processamento, com log, em vez de reprocessados.
 
 ### SI-03.12 — Faxineiro de rascunhos abandonados (job agendado)
 - **Status:** pending
