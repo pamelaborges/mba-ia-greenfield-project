@@ -142,4 +142,38 @@ describe('VideosService (integration)', () => {
       insertSpy.mockRestore();
     });
   });
+
+  describe('getUploadSession', () => {
+    it('lists received parts and presigns only the missing ones', async () => {
+      const session = await service.initiateUpload(userId, {
+        fileName: 'aula.mp4',
+        fileSize: 10 * MIB + 10,
+        contentType: 'video/mp4',
+      });
+      await fetch(session.parts[0].url, {
+        method: 'PUT',
+        body: new Uint8Array(randomBytes(5 * MIB)),
+      });
+
+      const progress = await service.getUploadSession(
+        session.video.public_id,
+        userId,
+      );
+
+      expect(progress.uploadedParts).toEqual([1]);
+      expect(progress.parts.map((p) => p.partNumber)).toEqual([2, 3]);
+    });
+
+    it('does not find a video owned by another user', async () => {
+      const session = await service.initiateUpload(userId, {
+        fileName: 'aula.mp4',
+        fileSize: MIB,
+        contentType: 'video/mp4',
+      });
+
+      await expect(
+        service.getUploadSession(session.video.public_id, randomUUID()),
+      ).rejects.toMatchObject({ errorCode: 'VIDEO_NOT_FOUND' });
+    });
+  });
 });

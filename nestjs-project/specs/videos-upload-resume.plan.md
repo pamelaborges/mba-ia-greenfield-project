@@ -64,7 +64,7 @@ target_file: nestjs-project/test/videos-upload-resume.e2e-spec.ts
 **Last sync:** 2026-11-30T22:18:30Z
 
 **Steps:**
-  1. Enviar todas as partes e chamar POST /videos/:publicId/complete (vídeo passa a `uploaded`)
-    - expect: status 200
+  1. Marcar o vídeo como `uploaded` direto no banco (o fluxo de conclusão é coberto em `videos-complete.plan.md`)
+    - expect: linha atualizada
   2. GET /videos/:publicId/upload
     - expect: status 409 com `error: "VIDEO_NOT_IN_DRAFT"`

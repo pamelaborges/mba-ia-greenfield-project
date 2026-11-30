@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/15 completed
+**SIs:** 7/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -47,9 +47,10 @@
   - Helper compartilhado `test/support/videos-e2e.ts` (bootstrap com pipes/filtros de `main.ts`, usuário confirmado com login real, PUT das partes) reutilizado pelos e2e seguintes.
 
 ### SI-03.7 — Retomar upload: GET /videos/:publicId/upload
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 20/20 passing (videos.service.spec + videos.service.integration-spec: 16; test/videos-upload-resume.e2e-spec: 4 cenários)
+- **Observations:**
+  - Cenário 2.2 de `specs/videos-upload-resume.plan.md` ajustado: o vídeo vai para `uploaded` via banco em vez de `POST /complete` (que é da SI-03.8), para a SI não depender de uma posterior; o AC #4 continua coberto.
 
 ### SI-03.8 — Concluir upload: POST /videos/:publicId/complete
 - **Status:** pending

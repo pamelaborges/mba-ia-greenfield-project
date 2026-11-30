@@ -11,6 +11,8 @@ import { Video } from './entities/video.entity';
 import {
   FileTooLargeException,
   UnsupportedVideoTypeException,
+  VideoNotFoundException,
+  VideoNotInDraftException,
 } from './exceptions/video.exceptions';
 import { generatePublicId } from './public-id.util';
 import {
@@ -33,6 +35,10 @@ export interface UploadSession {
   video: Video;
   parts: UploadPartUrl[];
   urlsExpireAt: Date;
+}
+
+export interface UploadProgress extends UploadSession {
+  uploadedParts: number[];
 }
 
 function isUniqueViolationOn(err: unknown, column: string): boolean {
@@ -120,6 +126,46 @@ export class VideosService {
 
     const partNumbers = Array.from({ length: partCount }, (_, i) => i + 1);
     return this.presignParts(video, partNumbers);
+  }
+
+  /**
+   * Loads a video by its public id, scoped to the caller's channel. Videos of
+   * other channels are reported as not found, without revealing they exist.
+   */
+  async findOwnedOrFail(publicId: string, userId: string): Promise<Video> {
+    const video = await this.videoRepository.findOne({
+      where: { public_id: publicId, channel: { user_id: userId } },
+    });
+    if (!video) throw new VideoNotFoundException();
+    return video;
+  }
+
+  /**
+   * Resumes an interrupted upload: asks the storage which parts already
+   * arrived and presigns only the missing ones (TD-04 resumability).
+   */
+  async getUploadSession(
+    publicId: string,
+    userId: string,
+  ): Promise<UploadProgress> {
+    const video = await this.findOwnedOrFail(publicId, userId);
+    if (video.status !== VideoStatus.DRAFT || !video.upload_id) {
+      throw new VideoNotInDraftException();
+    }
+
+    const uploaded = await this.storage.listUploadedParts(
+      video.source_key,
+      video.upload_id,
+    );
+    const uploadedParts = uploaded.map((part) => part.partNumber);
+    const received = new Set(uploadedParts);
+    const missing = Array.from(
+      { length: video.part_count },
+      (_, i) => i + 1,
+    ).filter((partNumber) => !received.has(partNumber));
+
+    const session = await this.presignParts(video, missing);
+    return { ...session, uploadedParts };
   }
 
   private resolveExtension(contentType: string): string {

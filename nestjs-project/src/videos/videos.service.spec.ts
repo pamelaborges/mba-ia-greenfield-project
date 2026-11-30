@@ -8,6 +8,8 @@ import { Video } from './entities/video.entity';
 import {
   FileTooLargeException,
   UnsupportedVideoTypeException,
+  VideoNotFoundException,
+  VideoNotInDraftException,
 } from './exceptions/video.exceptions';
 import { VideoStatus } from './videos.constants';
 import { VideosService } from './videos.service';
@@ -26,12 +28,14 @@ describe('VideosService', () => {
     create: jest.fn((fields: Partial<Video>) => ({ ...fields })),
     insert: jest.fn(),
     findOneByOrFail: jest.fn(),
+    findOne: jest.fn(),
   };
   const channelsService = { findByUserId: jest.fn() };
   const storage = {
     createMultipartUpload: jest.fn(),
     abortMultipartUpload: jest.fn(),
     presignUploadPart: jest.fn(),
+    listUploadedParts: jest.fn(),
   };
   const config = {
     maxFileSizeBytes: 10 * 1024 * MIB,
@@ -139,6 +143,63 @@ describe('VideosService', () => {
         expect.stringMatching(/^videos\/.+\/original\.mp4$/),
         'upload-1',
       );
+    });
+  });
+
+  const draftVideo = (overrides: Partial<Video> = {}): Partial<Video> => ({
+    id: 'video-1',
+    public_id: 'pub12345678',
+    status: VideoStatus.DRAFT,
+    source_key: 'videos/video-1/original.mp4',
+    upload_id: 'upload-1',
+    part_size: 5 * MIB,
+    part_count: 3,
+    ...overrides,
+  });
+
+  describe('findOwnedOrFail', () => {
+    it('should scope the lookup to the caller channel', async () => {
+      videoRepository.findOne.mockResolvedValue(draftVideo());
+
+      await service.findOwnedOrFail('pub12345678', 'user-1');
+
+      expect(videoRepository.findOne).toHaveBeenCalledWith({
+        where: { public_id: 'pub12345678', channel: { user_id: 'user-1' } },
+      });
+    });
+
+    it('should throw VideoNotFoundException for a missing or foreign video', async () => {
+      videoRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.findOwnedOrFail('pub12345678', 'other-user'),
+      ).rejects.toBeInstanceOf(VideoNotFoundException);
+    });
+  });
+
+  describe('getUploadSession', () => {
+    it('should presign only the parts the storage has not received', async () => {
+      videoRepository.findOne.mockResolvedValue(draftVideo());
+      storage.listUploadedParts.mockResolvedValue([
+        { partNumber: 1, etag: '"a"', size: 5 * MIB },
+      ]);
+
+      const progress = await service.getUploadSession('pub12345678', 'user-1');
+
+      expect(progress.uploadedParts).toEqual([1]);
+      expect(progress.parts.map((p) => p.partNumber)).toEqual([2, 3]);
+      expect(storage.presignUploadPart).toHaveBeenCalledTimes(2);
+    });
+
+    it('should reject a video that is no longer a draft', async () => {
+      videoRepository.findOne.mockResolvedValue(
+        draftVideo({ status: VideoStatus.UPLOADED, upload_id: null }),
+      );
+
+      await expect(
+        service.getUploadSession('pub12345678', 'user-1'),
+      ).rejects.toBeInstanceOf(VideoNotInDraftException);
+      expect(storage.listUploadedParts).not.toHaveBeenCalled();
     });
   });
 });

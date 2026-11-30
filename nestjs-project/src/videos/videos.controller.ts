@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -10,6 +18,10 @@ import type { JwtPayload } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import {
+  UploadProgressResponseDto,
+  toUploadProgressResponse,
+} from './dto/upload-progress-response.dto';
 import {
   UploadSessionResponseDto,
   toUploadSessionResponse,
@@ -46,5 +58,31 @@ export class VideosController {
   ): Promise<UploadSessionResponseDto> {
     const session = await this.videosService.initiateUpload(user.sub, dto);
     return toUploadSessionResponse(session);
+  }
+
+  @Get(':publicId/upload')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Resume a video upload',
+    description:
+      'Lists the parts the storage already received and returns fresh presigned URLs for the missing parts only.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Upload progress and URLs for the missing parts',
+    type: UploadProgressResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
+  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
+  @ApiResponse({ status: 409, description: 'Video is not a draft (VIDEO_NOT_IN_DRAFT)', schema: errorEnvelope })
+  async getUploadSession(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<UploadProgressResponseDto> {
+    const progress = await this.videosService.getUploadSession(
+      publicId,
+      user.sub,
+    );
+    return toUploadProgressResponse(progress);
   }
 }
