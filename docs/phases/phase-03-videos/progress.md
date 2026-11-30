@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 2/15 completed
+**SIs:** 3/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -19,8 +19,8 @@
   - `VIDEO_UPLOAD_PART_SIZE_BYTES` tem mínimo de 5 MiB no Joi (limite de parte do S3).
 
 ### SI-03.3 — StorageModule sobre o S3 (MinIO)
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 7/7 passing (storage.service.integration-spec.ts, storage.module.spec.ts)
 - **Observations:** none
 
 ### SI-03.4 — Entidade Video e migration CreateVideos
