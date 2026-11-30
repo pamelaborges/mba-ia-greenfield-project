@@ -64,5 +64,23 @@ services:
       timeout: 5s
       retries: 10
 
+  # Standalone video worker (TD-06): consumes the BullMQ queues, runs FFmpeg,
+  # writes thumbnails to MinIO and updates the database. No HTTP port.
+  video-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command: npm run start:worker:dev
+    volumes:
+      - .:/home/node/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   minio-data:

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/15 completed
+**SIs:** 9/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -59,9 +59,12 @@
   - `EntityTooSmall` do storage no `CompleteMultipartUpload` (parte intermediária menor que o mínimo, ou seja, menos bytes que o declarado) também é tratado como `UPLOAD_SIZE_MISMATCH`: aborta o multipart e marca `failed`, em vez de virar 500.
 
 ### SI-03.9 — Worker standalone: WorkerModule, entrypoint e serviço no Compose
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 1/1 passing (worker.module.spec.ts); regressão e2e 67/67 após a extração de root-modules
+- **Observations:**
+  - `WorkerModule` importa também `UsersModule`: com `autoLoadEntities`, o grafo de entidades precisa estar completo (`Channel.user → User`), senão o TypeORM não inicializa no worker.
+  - `video-worker` verificado no ar: `docker compose logs video-worker` mostra `Video worker started`, e `docker compose port video-worker 3000` não retorna mapeamento.
+  - O script `test:e2e` ganhou `--runInBand`: o `nestjs-project/CLAUDE.md` já dizia que estava configurado, mas não estava; com 6 suítes e2e disputando o mesmo banco, a execução paralela falhava.
 
 ### SI-03.10 — Integração com o FFmpeg (ffprobe e thumbnail via spawn)
 - **Status:** pending
