@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/15 completed
+**SIs:** 14/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -92,9 +92,11 @@
 - **Observations:** none
 
 ### SI-03.14 — Entrega: streaming, download e thumbnail por redirect pré-assinado
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 16/16 passing (video-delivery.service.spec: 8; video-delivery.service.integration-spec: 3; test/videos-delivery.e2e-spec: 5 cenários, incluindo o fluxo completo upload → worker in-process com FFmpeg real → ready → entrega)
+- **Observations:**
+  - `Content-Disposition` do download leva o fallback ASCII em `filename=` e o nome UTF-8 em `filename*=` (RFC 6266), com aspas, barras invertidas e caracteres de controle removidos.
+  - O e2e de entrega sobe `AppModule` + `VideoProcessingModule` no mesmo `TestingModule` (worker in-process no prefixo de teste), então o fluxo da fase é exercitado sem depender do container `video-worker`.
 
 ### SI-03.15 — Documentação de IA e contrato OpenAPI da fase
 - **Status:** pending
