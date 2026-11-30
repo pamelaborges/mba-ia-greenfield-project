@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/15 completed
+**SIs:** 12/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -80,9 +80,11 @@
   - Vídeos fora de `uploaded`/`processing` (ex.: `failed` pelo faxineiro) são ignorados pelo processamento, com log, em vez de reprocessados.
 
 ### SI-03.12 — Faxineiro de rascunhos abandonados (job agendado)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 4/4 passing (stale-draft-sweeper.service.integration-spec, stale-draft-scheduler.service.integration-spec)
+- **Observations:**
+  - Verificado no worker do Compose: depois de dois restarts, `streamtube:video-maintenance:repeat` tem exatamente 1 scheduler (`stale-draft-sweeper`).
+  - O worker do Compose roda via `ts-node` sem watch, então código novo exige `docker compose restart video-worker` (vai documentado no CLAUDE.md da SI-03.15).
 
 ### SI-03.13 — Consultar vídeo: GET /videos/:publicId
 - **Status:** pending
