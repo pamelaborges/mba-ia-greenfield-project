@@ -5,18 +5,22 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { ChannelsService } from '../channels/channels.service';
 import videosConfig from '../config/videos.config';
-import { StorageService } from '../storage/storage.service';
+import { StorageService, type UploadedPart } from '../storage/storage.service';
 import type { InitiateUploadDto } from './dto/initiate-upload.dto';
 import { Video } from './entities/video.entity';
 import {
   FileTooLargeException,
   UnsupportedVideoTypeException,
+  UploadIncompleteException,
+  UploadSizeMismatchException,
   VideoNotFoundException,
   VideoNotInDraftException,
 } from './exceptions/video.exceptions';
 import { generatePublicId } from './public-id.util';
+import { VideoProcessingProducer } from './video-processing.producer';
 import {
   VIDEO_CONTENT_TYPE_EXTENSIONS,
+  VIDEO_FAILURE_REASONS,
   VideoStatus,
   buildSourceKey,
 } from './videos.constants';
@@ -51,6 +55,14 @@ function isUniqueViolationOn(err: unknown, column: string): boolean {
   );
 }
 
+// S3 rejects a CompleteMultipartUpload whose non-final parts are below the
+// minimum size; for an upload sized by the server this only happens when the
+// client sent fewer bytes than it declared.
+const isEntityTooSmall = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { name?: string }).name === 'EntityTooSmall';
+
 function defaultTitle(fileName: string): string {
   const withoutExtension = fileName.replace(/\.[^./\\]+$/, '').trim();
   return (withoutExtension || fileName).slice(0, TITLE_MAX_LENGTH);
@@ -63,6 +75,7 @@ export class VideosService {
     private readonly videoRepository: Repository<Video>,
     private readonly channelsService: ChannelsService,
     private readonly storage: StorageService,
+    private readonly processingProducer: VideoProcessingProducer,
     @Inject(videosConfig.KEY)
     private readonly config: ConfigType<typeof videosConfig>,
   ) {}
@@ -166,6 +179,83 @@ export class VideosService {
 
     const session = await this.presignParts(video, missing);
     return { ...session, uploadedParts };
+  }
+
+  /**
+   * Completion signal of the upload (TD-05): the API itself lists the parts,
+   * completes the multipart upload and confirms the object size against the
+   * declared one (TD-13) before moving the video to `uploaded` and enqueueing
+   * processing. Idempotent while the video is `uploaded`.
+   */
+  async completeUpload(publicId: string, userId: string): Promise<Video> {
+    const video = await this.findOwnedOrFail(publicId, userId);
+
+    if (video.status === VideoStatus.UPLOADED) {
+      await this.processingProducer.enqueue(video.id);
+      return video;
+    }
+    if (video.status !== VideoStatus.DRAFT || !video.upload_id) {
+      throw new VideoNotInDraftException();
+    }
+
+    const parts = await this.storage.listUploadedParts(
+      video.source_key,
+      video.upload_id,
+    );
+    const expectedParts = this.selectExpectedParts(parts, video.part_count);
+
+    try {
+      await this.storage.completeMultipartUpload(
+        video.source_key,
+        video.upload_id,
+        expectedParts,
+      );
+    } catch (error) {
+      if (!isEntityTooSmall(error)) throw error;
+      await this.storage.abortMultipartUpload(video.source_key, video.upload_id);
+      await this.failUpload(video);
+      throw new UploadSizeMismatchException();
+    }
+
+    const stored = await this.storage.headObject(video.source_key);
+    if (
+      !stored ||
+      stored.contentLength !== video.file_size ||
+      stored.contentLength > this.config.maxFileSizeBytes
+    ) {
+      await this.storage.deleteObject(video.source_key);
+      await this.failUpload(video);
+      throw new UploadSizeMismatchException();
+    }
+
+    await this.videoRepository.update(
+      { id: video.id },
+      { status: VideoStatus.UPLOADED, upload_id: null },
+    );
+    await this.processingProducer.enqueue(video.id);
+    return { ...video, status: VideoStatus.UPLOADED, upload_id: null };
+  }
+
+  private selectExpectedParts(
+    parts: UploadedPart[],
+    partCount: number,
+  ): UploadedPart[] {
+    const expected = parts.filter((part) => part.partNumber <= partCount);
+    if (expected.length < partCount) {
+      throw new UploadIncompleteException(expected.length, partCount);
+    }
+    return expected;
+  }
+
+  private async failUpload(video: Video): Promise<void> {
+    await this.videoRepository.update(
+      { id: video.id },
+      {
+        status: VideoStatus.FAILED,
+        failure_reason: VIDEO_FAILURE_REASONS.UPLOAD_SIZE_MISMATCH,
+        upload_id: null,
+      },
+    );
   }
 
   private resolveExtension(contentType: string): string {

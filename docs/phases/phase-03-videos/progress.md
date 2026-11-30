@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 7/15 completed
+**SIs:** 8/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -53,9 +53,10 @@
   - Cenário 2.2 de `specs/videos-upload-resume.plan.md` ajustado: o vídeo vai para `uploaded` via banco em vez de `POST /complete` (que é da SI-03.8), para a SI não depender de uma posterior; o AC #4 continua coberto.
 
 ### SI-03.8 — Concluir upload: POST /videos/:publicId/complete
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 43/43 passing (videos.service.spec + videos.service.integration-spec + videos.module.spec: 38; test/videos-complete.e2e-spec: 5 cenários)
+- **Observations:**
+  - `EntityTooSmall` do storage no `CompleteMultipartUpload` (parte intermediária menor que o mínimo, ou seja, menos bytes que o declarado) também é tratado como `UPLOAD_SIZE_MISMATCH`: aborta o multipart e marca `failed`, em vez de virar 500.
 
 ### SI-03.9 — Worker standalone: WorkerModule, entrypoint e serviço no Compose
 - **Status:** pending

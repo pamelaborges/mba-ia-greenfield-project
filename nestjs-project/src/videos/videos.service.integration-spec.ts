@@ -2,7 +2,10 @@ import { randomBytes, randomUUID } from 'crypto';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { DataSource, Repository } from 'typeorm';
+import { VIDEO_PROCESSING_QUEUE } from '../queue/queue.constants';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { VerificationToken } from '../auth/entities/verification-token.entity';
 import { Channel } from '../channels/entities/channel.entity';
@@ -29,6 +32,7 @@ describe('VideosService (integration)', () => {
   let storage: StorageService;
   let dataSource: DataSource;
   let videoRepository: Repository<Video>;
+  let queue: Queue;
   let userId: string;
   let channelId: string;
 
@@ -49,9 +53,11 @@ describe('VideosService (integration)', () => {
     storage = module.get(StorageService);
     dataSource = module.get(DataSource);
     videoRepository = module.get(getRepositoryToken(Video));
+    queue = module.get(getQueueToken(VIDEO_PROCESSING_QUEUE));
   });
 
   afterAll(async () => {
+    await queue.obliterate({ force: true });
     await module.close();
   });
 
@@ -174,6 +180,39 @@ describe('VideosService (integration)', () => {
       await expect(
         service.getUploadSession(session.video.public_id, randomUUID()),
       ).rejects.toMatchObject({ errorCode: 'VIDEO_NOT_FOUND' });
+    });
+  });
+
+  describe('completeUpload', () => {
+    it('completes the object with the declared size, marks uploaded and enqueues', async () => {
+      await queue.obliterate({ force: true });
+      const payload = randomBytes(5 * MIB + 100);
+      const session = await service.initiateUpload(userId, {
+        fileName: 'aula.mp4',
+        fileSize: payload.length,
+        contentType: 'video/mp4',
+      });
+      await fetch(session.parts[0].url, {
+        method: 'PUT',
+        body: new Uint8Array(payload.subarray(0, 5 * MIB)),
+      });
+      await fetch(session.parts[1].url, {
+        method: 'PUT',
+        body: new Uint8Array(payload.subarray(5 * MIB)),
+      });
+
+      await service.completeUpload(session.video.public_id, userId);
+
+      const row = await videoRepository.findOneByOrFail({
+        id: session.video.id,
+      });
+      expect(row.status).toBe(VideoStatus.UPLOADED);
+      expect(row.upload_id).toBeNull();
+      expect(await storage.headObject(row.source_key)).toMatchObject({
+        contentLength: payload.length,
+      });
+      const job = await queue.getJob(row.id);
+      expect(job?.data).toEqual({ videoId: row.id });
     });
   });
 });

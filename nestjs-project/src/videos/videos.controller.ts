@@ -17,6 +17,10 @@ import {
 import type { JwtPayload } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import {
+  CompleteUploadResponseDto,
+  toCompleteUploadResponse,
+} from './dto/complete-upload-response.dto';
 import { InitiateUploadDto } from './dto/initiate-upload.dto';
 import {
   UploadProgressResponseDto,
@@ -84,5 +88,30 @@ export class VideosController {
       user.sub,
     );
     return toUploadProgressResponse(progress);
+  }
+
+  @Post(':publicId/complete')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Complete a video upload',
+    description:
+      'Completes the multipart upload on the storage, confirms the object size against the declared one, moves the video to `uploaded` and enqueues processing. Idempotent while the video is `uploaded`.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Upload completed and processing enqueued',
+    type: CompleteUploadResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
+  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
+  @ApiResponse({ status: 409, description: 'Video is not a draft (VIDEO_NOT_IN_DRAFT) or parts are missing (UPLOAD_INCOMPLETE)', schema: errorEnvelope })
+  @ApiResponse({ status: 422, description: 'Stored size differs from the declared size (UPLOAD_SIZE_MISMATCH)', schema: errorEnvelope })
+  async completeUpload(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<CompleteUploadResponseDto> {
+    const video = await this.videosService.completeUpload(publicId, user.sub);
+    return toCompleteUploadResponse(video);
   }
 }
