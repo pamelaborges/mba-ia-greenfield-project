@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 9/15 completed
+**SIs:** 10/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -67,9 +67,10 @@
   - O script `test:e2e` ganhou `--runInBand`: o `nestjs-project/CLAUDE.md` já dizia que estava configurado, mas não estava; com 6 suítes e2e disputando o mesmo banco, a execução paralela falhava.
 
 ### SI-03.10 — Integração com o FFmpeg (ffprobe e thumbnail via spawn)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 9/9 passing (ffprobe-output.parser.spec.ts, ffmpeg.service.integration-spec.ts)
+- **Observations:**
+  - Falhas do FFmpeg são classificadas pelo stderr: padrões de entrada inválida (`Invalid data found`, `moov atom not found`, etc.) viram `InvalidVideoFileException` (sem retry), e o resto vira `FfmpegProcessException` (retentável). Assim, uma falha de rede lendo a URL pré-assinada não é confundida com arquivo inválido.
 
 ### SI-03.11 — Processamento do vídeo no worker (status, metadados e thumbnail)
 - **Status:** pending
