@@ -1,0 +1,50 @@
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import type { JwtPayload } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
+import { InitiateUploadDto } from './dto/initiate-upload.dto';
+import {
+  UploadSessionResponseDto,
+  toUploadSessionResponse,
+} from './dto/upload-session-response.dto';
+import { VideosService } from './videos.service';
+
+const errorEnvelope = { $ref: getSchemaPath(ApiErrorEnvelope) };
+
+@ApiTags('videos')
+@Controller('videos')
+export class VideosController {
+  constructor(private readonly videosService: VideosService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Start a video upload',
+    description:
+      'Pre-registers the video as a draft in the caller channel, opens a multipart upload on the object storage and returns presigned URLs to PUT each part directly to the storage.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Draft created and upload session opened',
+    type: UploadSessionResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Validation failed', schema: errorEnvelope })
+  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
+  @ApiResponse({ status: 413, description: 'File larger than 10 GiB (FILE_TOO_LARGE)', schema: errorEnvelope })
+  @ApiResponse({ status: 415, description: 'Unsupported video type (UNSUPPORTED_VIDEO_TYPE)', schema: errorEnvelope })
+  async initiateUpload(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: InitiateUploadDto,
+  ): Promise<UploadSessionResponseDto> {
+    const session = await this.videosService.initiateUpload(user.sub, dto);
+    return toUploadSessionResponse(session);
+  }
+}

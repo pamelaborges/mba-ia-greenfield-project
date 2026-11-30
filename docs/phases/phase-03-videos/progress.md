@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/15 completed
+**SIs:** 6/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -40,9 +40,11 @@
   - Em bullmq 5.81 `queue.client` é tipado como `IRedisClient` (sem `keys`); o isolamento por prefixo é verificado com uma segunda `Queue` no prefixo do worker.
 
 ### SI-03.6 — Iniciar upload: POST /videos (pré-cadastro do rascunho)
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 29/29 passing (public-id.util.spec, videos.service.spec, videos.service.integration-spec, videos.module.spec, test/videos-create.e2e-spec — 6 cenários do spec)
+- **Observations:**
+  - Adicionado `ChannelsService.findByUserId` para o `VideosService` não acessar o repositório de `Channel` diretamente (SRP).
+  - Helper compartilhado `test/support/videos-e2e.ts` (bootstrap com pipes/filtros de `main.ts`, usuário confirmado com login real, PUT das partes) reutilizado pelos e2e seguintes.
 
 ### SI-03.7 — Retomar upload: GET /videos/:publicId/upload
 - **Status:** pending
