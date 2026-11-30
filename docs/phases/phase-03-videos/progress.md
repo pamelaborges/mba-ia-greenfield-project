@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/15 completed
+**SIs:** 4/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -24,9 +24,13 @@
 - **Observations:** none
 
 ### SI-03.4 — Entidade Video e migration CreateVideos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 10/10 passing (video.entity.integration-spec.ts, migrations.integration-spec.ts); full suite 166 + 52 e2e green
+- **Observations:**
+  - `VideosModule` mínimo (só `TypeOrmModule.forFeature([Video])`, registrado no `AppModule`) antecipado da SI-03.6: com `Channel.videos` o `AppModule` não sobe sem `Video` registrado (o `openapi-export.integration-spec` quebrou). A SI-03.6 estende o mesmo módulo.
+  - Todos os `ALL_ENTITIES` dos specs que carregam `Channel` passaram a incluir `Video` (metadata da relação).
+  - `migrations.integration-spec`: os `DROP TABLE ... CASCADE` do `beforeAll` viraram sequenciais; em paralelo, com a FK `videos → channels`, davam deadlock.
+  - `test/jest-e2e.json` tem `rootDir` = `test/`, então o setup file é referenciado como `<rootDir>/../src/test/setup-test-env.ts`.
 
 ### SI-03.5 — QueueModule (BullMQ) e producer de processamento
 - **Status:** pending
