@@ -165,7 +165,7 @@ Entregar upload de vídeos de até 10GB sem travar a API (pré-cadastro automát
 ### SI-03.6 — Iniciar upload: POST /videos (pré-cadastro do rascunho)
 
 **Route:** POST /videos
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-create.plan.md`
 **Authorization:** Authenticated — o vídeo é criado no canal do usuário do token
 
 **Description:** Pré-cadastra o vídeo como `draft`, abre o multipart no storage e devolve as URLs pré-assinadas das partes. Nenhum byte de vídeo passa pela API.
@@ -204,7 +204,7 @@ Entregar upload de vídeos de até 10GB sem travar a API (pré-cadastro automát
 ### SI-03.7 — Retomar upload: GET /videos/:publicId/upload
 
 **Route:** GET /videos/:publicId/upload
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-upload-resume.plan.md`
 **Authorization:** Owner
 
 **Description:** Permite retomar um upload interrompido. A API consulta no storage as partes já recebidas e devolve URLs novas apenas para as que faltam, atendendo à exigência de retomada do `project-plan.md`.
@@ -237,7 +237,7 @@ Entregar upload de vídeos de até 10GB sem travar a API (pré-cadastro automát
 ### SI-03.8 — Concluir upload: POST /videos/:publicId/complete
 
 **Route:** POST /videos/:publicId/complete
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-complete.plan.md`
 **Authorization:** Owner
 
 **Description:** Fecha o multipart no servidor e confirma no storage o tamanho real do objeto. Depois move o vídeo para `uploaded` e enfileira o processamento: é o sinal de conclusão da TD-05.
@@ -387,7 +387,7 @@ Entregar upload de vídeos de até 10GB sem travar a API (pré-cadastro automát
 ### SI-03.13 — Consultar vídeo: GET /videos/:publicId
 
 **Route:** GET /videos/:publicId
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-get.plan.md`
 **Authorization:** Owner
 
 **Description:** Expõe o estado do vídeo pela URL única: status do ciclo de vida, metadados extraídos e motivo de falha. É por aqui que o dono acompanha `draft → uploaded → processing → ready | failed`.
@@ -417,7 +417,7 @@ Entregar upload de vídeos de até 10GB sem travar a API (pré-cadastro automát
 ### SI-03.14 — Entrega: streaming, download e thumbnail por redirect pré-assinado
 
 **Route:** GET /videos/:publicId/stream, GET /videos/:publicId/download, GET /videos/:publicId/thumbnail
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `nestjs-project/specs/videos-delivery.plan.md`
 **Authorization:** Owner
 
 **Description:** Entrega a mídia sem a API tocar nos bytes. Depois da checagem de dono e de `ready`, a API responde `302` para uma URL pré-assinada de vida curta, e o storage atende `Range` com `206`.
