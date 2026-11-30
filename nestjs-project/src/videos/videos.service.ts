@@ -212,7 +212,10 @@ export class VideosService {
       );
     } catch (error) {
       if (!isEntityTooSmall(error)) throw error;
-      await this.storage.abortMultipartUpload(video.source_key, video.upload_id);
+      await this.storage.abortMultipartUpload(
+        video.source_key,
+        video.upload_id,
+      );
       await this.failUpload(video);
       throw new UploadSizeMismatchException();
     }

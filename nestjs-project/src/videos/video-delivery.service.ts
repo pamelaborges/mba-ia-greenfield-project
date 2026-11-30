@@ -9,8 +9,12 @@ import { VideosService } from './videos.service';
 
 // Strips characters that would break or inject into the header value.
 export function buildAttachmentDisposition(fileName: string): string {
-  const safe = fileName.replace(/[\u0000-\u001f\u007f"\\]/g, '').trim() || 'video';
-  const ascii = safe.replace(/[^\x20-\x7e]/g, '_');
+  const isHeaderSafe = (char: string): boolean => {
+    const code = char.charCodeAt(0);
+    return code >= 0x20 && code !== 0x7f && char !== '"' && char !== '\\';
+  };
+  const safe = [...fileName].filter(isHeaderSafe).join('').trim() || 'video';
+  const ascii = safe.replace(/[^ -~]/g, '_');
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`;
 }
 

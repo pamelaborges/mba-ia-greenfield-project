@@ -4,22 +4,28 @@ import type { UploadProgress } from '../videos.service';
 import { UploadPartUrlDto } from './upload-session-response.dto';
 
 export class UploadProgressResponseDto {
+  @ApiProperty({ example: 'Ab3_dE5-gH7' })
   publicId: string;
 
   @ApiProperty({ enum: VideoStatus, example: VideoStatus.DRAFT })
   status: VideoStatus;
 
+  @ApiProperty({ example: 67108864 })
   partSize: number;
 
+  @ApiProperty({ example: 3 })
   partCount: number;
 
   /** Part numbers already received by the storage. */
+  @ApiProperty({ type: [Number], example: [1] })
   uploadedParts: number[];
 
   /** Fresh presigned URLs for the missing parts only. */
+  @ApiProperty({ type: [UploadPartUrlDto] })
   parts: UploadPartUrlDto[];
 
   /** ISO-8601 instant after which the part URLs stop working. */
+  @ApiProperty({ format: 'date-time' })
   urlsExpireAt: string;
 }
 

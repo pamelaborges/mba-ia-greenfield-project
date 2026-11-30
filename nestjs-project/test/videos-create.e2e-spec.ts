@@ -51,12 +51,10 @@ describe('videos-create', () => {
       expect(part.url).toMatch(/^http/);
     }
 
-    const row = await ctx.dataSource
-      .getRepository(Video)
-      .findOneOrFail({
-        where: { public_id: res.body.publicId },
-        relations: { channel: true },
-      });
+    const row = await ctx.dataSource.getRepository(Video).findOneOrFail({
+      where: { public_id: res.body.publicId },
+      relations: { channel: true },
+    });
     expect(row.status).toBe('draft');
     expect(row.channel.user_id).toBe(owner.userId);
     expect(row.upload_id).toBeTruthy();
@@ -79,13 +77,19 @@ describe('videos-create', () => {
   });
 
   it('rejects-unsupported-content-type', async () => {
-    const res = await post({ ...validBody, contentType: 'application/pdf' }).expect(415);
+    const res = await post({
+      ...validBody,
+      contentType: 'application/pdf',
+    }).expect(415);
 
     expect(res.body.error).toBe('UNSUPPORTED_VIDEO_TYPE');
   });
 
   it('validation-wiring', async () => {
-    const { fileSize: _omit, ...withoutSize } = validBody;
+    const withoutSize = {
+      fileName: validBody.fileName,
+      contentType: validBody.contentType,
+    };
 
     await post(withoutSize).expect(400);
   });

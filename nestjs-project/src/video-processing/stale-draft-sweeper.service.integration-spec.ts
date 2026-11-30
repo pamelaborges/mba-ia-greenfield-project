@@ -10,7 +10,10 @@ import queueConfig from '../config/queue.config';
 import storageConfig from '../config/storage.config';
 import videosConfig from '../config/videos.config';
 import { StorageModule } from '../storage/storage.module';
-import { StorageService, isNoSuchUploadError } from '../storage/storage.service';
+import {
+  StorageService,
+  isNoSuchUploadError,
+} from '../storage/storage.service';
 import {
   cleanAllTables,
   createTestDataSource,
@@ -125,9 +128,9 @@ describe('StaleDraftSweeperService (integration: DB + MinIO)', () => {
     const closed = await sweeper.sweep();
 
     expect(closed).toBe(0);
-    expect((await videoRepository.findOneByOrFail({ id: recent.id })).status).toBe(
-      VideoStatus.DRAFT,
-    );
+    expect(
+      (await videoRepository.findOneByOrFail({ id: recent.id })).status,
+    ).toBe(VideoStatus.DRAFT);
     expect(
       (await videoRepository.findOneByOrFail({ id: oldUploaded.id })).status,
     ).toBe(VideoStatus.UPLOADED);
@@ -139,8 +142,8 @@ describe('StaleDraftSweeperService (integration: DB + MinIO)', () => {
 
     expect(await sweeper.sweep(new Date(Date.now() + HOUR_MS))).toBe(1);
     expect(await sweeper.sweep()).toBe(0);
-    expect((await videoRepository.findOneByOrFail({ id: stale.id })).status).toBe(
-      VideoStatus.FAILED,
-    );
+    expect(
+      (await videoRepository.findOneByOrFail({ id: stale.id })).status,
+    ).toBe(VideoStatus.FAILED);
   });
 });

@@ -75,7 +75,11 @@ describe('VideoDeliveryService (integration: DB + MinIO)', () => {
     const sourceKey = buildSourceKey(id, 'mp4');
     const thumbnailKey = buildThumbnailKey(id);
     await storage.putObject(sourceKey, randomBytes(4096), 'video/mp4');
-    await storage.putObject(thumbnailKey, Buffer.from([0xff, 0xd8, 0xff]), 'image/jpeg');
+    await storage.putObject(
+      thumbnailKey,
+      Buffer.from([0xff, 0xd8, 0xff]),
+      'image/jpeg',
+    );
     publicId = randomUUID().slice(0, 11);
     await videoRepository.insert({
       id,

@@ -15,7 +15,10 @@ describe('StaleDraftSchedulerService (integration: Redis)', () => {
   const build = async (): Promise<TestingModule> => {
     const module = await Test.createTestingModule({
       imports: [
-        ConfigModule.forRoot({ isGlobal: true, load: [queueConfig, videosConfig] }),
+        ConfigModule.forRoot({
+          isGlobal: true,
+          load: [queueConfig, videosConfig],
+        }),
         QueueModule,
       ],
       providers: [StaleDraftSchedulerService],

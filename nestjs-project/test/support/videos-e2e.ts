@@ -55,9 +55,7 @@ export async function createConfirmedUser(ctx: E2eContext): Promise<TestUser> {
   const email = `video_${randomUUID()}@example.com`;
   const password = 'password123';
 
-  const { id } = await ctx.app
-    .get(AuthService)
-    .register({ email, password });
+  const { id } = await ctx.app.get(AuthService).register({ email, password });
   await ctx.dataSource
     .getRepository(User)
     .update({ id }, { is_confirmed: true });
@@ -68,7 +66,8 @@ export async function createConfirmedUser(ctx: E2eContext): Promise<TestUser> {
     .send({ email, password })
     .expect(200);
 
-  return { userId: id, accessToken: res.body.access_token as string };
+  const { access_token } = res.body as { access_token: string };
+  return { userId: id, accessToken: access_token };
 }
 
 export interface UploadPart {
@@ -86,7 +85,10 @@ export async function putParts(
   const responses = await Promise.all(
     parts.map((part) => {
       const start = (part.partNumber - 1) * partSize;
-      const body = data.subarray(start, Math.min(start + partSize, data.length));
+      const body = data.subarray(
+        start,
+        Math.min(start + partSize, data.length),
+      );
       return fetch(part.url, { method: 'PUT', body: new Uint8Array(body) });
     }),
   );

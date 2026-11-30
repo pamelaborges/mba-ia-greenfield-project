@@ -37,7 +37,10 @@ describe('VideoProcessingService', () => {
         { provide: getRepositoryToken(Video), useValue: repo },
         { provide: StorageService, useValue: storage },
         { provide: FfmpegService, useValue: ffmpeg },
-        { provide: videosConfig.KEY, useValue: { processingUrlTtlSeconds: 3600 } },
+        {
+          provide: videosConfig.KEY,
+          useValue: { processingUrlTtlSeconds: 3600 },
+        },
       ],
     }).compile();
     service = module.get(VideoProcessingService);

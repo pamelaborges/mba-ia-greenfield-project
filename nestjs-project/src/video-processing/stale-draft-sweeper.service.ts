@@ -3,12 +3,12 @@ import type { ConfigType } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
 import videosConfig from '../config/videos.config';
-import { StorageService, isNoSuchUploadError } from '../storage/storage.service';
-import { Video } from '../videos/entities/video.entity';
 import {
-  VIDEO_FAILURE_REASONS,
-  VideoStatus,
-} from '../videos/videos.constants';
+  StorageService,
+  isNoSuchUploadError,
+} from '../storage/storage.service';
+import { Video } from '../videos/entities/video.entity';
+import { VIDEO_FAILURE_REASONS, VideoStatus } from '../videos/videos.constants';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -30,7 +30,9 @@ export class StaleDraftSweeperService {
   ) {}
 
   async sweep(now: Date = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - this.config.draftTtlHours * HOUR_MS);
+    const cutoff = new Date(
+      now.getTime() - this.config.draftTtlHours * HOUR_MS,
+    );
     const stale = await this.videoRepository.find({
       where: { status: VideoStatus.DRAFT, created_at: LessThan(cutoff) },
     });

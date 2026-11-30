@@ -23,8 +23,18 @@ See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
 - **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Message Queue** (BullMQ on Redis) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Videos (Phase 03 — Upload and Processing)
+
+Implemented in `nestjs-project/`. Plan and decisions: `docs/phases/phase-03-videos/phase-03-videos.md`, `docs/decisions/technical-decisions-phase-03-videos.md`.
+
+- **Upload (no bytes through the API):** `POST /videos` creates the video as `draft` and opens an S3 multipart upload; the client PUTs each part straight to the object storage through presigned URLs. `GET /videos/:publicId/upload` lists the received parts and re-signs only the missing ones (resume). `POST /videos/:publicId/complete` completes the multipart, checks the stored size against the declared one (max 10 GiB) and enqueues processing.
+- **Processing:** the `video-worker` container (standalone Nest application context, `src/worker.ts`) consumes the `video-processing` BullMQ queue, runs `ffprobe`/`ffmpeg` against a presigned URL of the original, stores `videos/{id}/thumbnail.jpg` and marks the video `ready`. A scheduled job on the `video-maintenance` queue closes drafts abandoned for more than 24h.
+- **Status lifecycle:** `draft → uploaded → processing → ready | failed` (`failure_reason`: `UPLOAD_SIZE_MISMATCH`, `UPLOAD_ABANDONED`, `INVALID_VIDEO_FILE`, `PROCESSING_FAILED`).
+- **Unique URL and delivery:** each video has an 11-character `publicId`. `GET /videos/:publicId` returns status/metadata; `/stream`, `/download` and `/thumbnail` answer `302` to a short-lived presigned storage URL (the storage serves `Range` → `206`). In Phase 03 only the channel owner can access a video.
+- **Containers:** `minio` (S3-compatible object storage, single bucket `streamtube`), `redis` (BullMQ broker), `video-worker` (FFmpeg), besides `nestjs-api`, `db` and `mailpit`.
 
 ## Docker Networking
 

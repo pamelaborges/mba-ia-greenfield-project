@@ -34,7 +34,9 @@ export class VideoProcessingService {
    * the thumbnail key is deterministic, so a redelivered job is harmless.
    */
   async process(videoId: string): Promise<void> {
-    const video = await this.videoRepository.findOne({ where: { id: videoId } });
+    const video = await this.videoRepository.findOne({
+      where: { id: videoId },
+    });
     if (!video) {
       throw new Error(`Video ${videoId} not found`);
     }

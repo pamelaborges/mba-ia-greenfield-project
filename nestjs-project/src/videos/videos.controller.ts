@@ -68,10 +68,26 @@ export class VideosController {
     description: 'Draft created and upload session opened',
     type: UploadSessionResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Validation failed', schema: errorEnvelope })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 413, description: 'File larger than 10 GiB (FILE_TOO_LARGE)', schema: errorEnvelope })
-  @ApiResponse({ status: 415, description: 'Unsupported video type (UNSUPPORTED_VIDEO_TYPE)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 413,
+    description: 'File larger than 10 GiB (FILE_TOO_LARGE)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 415,
+    description: 'Unsupported video type (UNSUPPORTED_VIDEO_TYPE)',
+    schema: errorEnvelope,
+  })
   async initiateUpload(
     @CurrentUser() user: JwtPayload,
     @Body() dto: InitiateUploadDto,
@@ -92,9 +108,21 @@ export class VideosController {
     description: 'Upload progress and URLs for the missing parts',
     type: UploadProgressResponseDto,
   })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
-  @ApiResponse({ status: 409, description: 'Video is not a draft (VIDEO_NOT_IN_DRAFT)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Video is not a draft (VIDEO_NOT_IN_DRAFT)',
+    schema: errorEnvelope,
+  })
   async getUploadSession(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
@@ -119,10 +147,28 @@ export class VideosController {
     description: 'Upload completed and processing enqueued',
     type: CompleteUploadResponseDto,
   })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
-  @ApiResponse({ status: 409, description: 'Video is not a draft (VIDEO_NOT_IN_DRAFT) or parts are missing (UPLOAD_INCOMPLETE)', schema: errorEnvelope })
-  @ApiResponse({ status: 422, description: 'Stored size differs from the declared size (UPLOAD_SIZE_MISMATCH)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Video is not a draft (VIDEO_NOT_IN_DRAFT) or parts are missing (UPLOAD_INCOMPLETE)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 422,
+    description:
+      'Stored size differs from the declared size (UPLOAD_SIZE_MISMATCH)',
+    schema: errorEnvelope,
+  })
   async completeUpload(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
@@ -138,9 +184,21 @@ export class VideosController {
     description:
       'Returns the lifecycle status (draft → uploaded → processing → ready | failed), extracted metadata and failure reason of a video owned by the caller.',
   })
-  @ApiResponse({ status: 200, description: 'Video found', type: VideoResponseDto })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 200,
+    description: 'Video found',
+    type: VideoResponseDto,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
   async findOne(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
@@ -154,12 +212,29 @@ export class VideosController {
   @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Stream a video',
-    description: 'Redirects to a presigned URL of the original file; the storage answers Range requests with 206 Partial Content, so playback starts without a full download.',
+    description:
+      'Redirects to a presigned URL of the original file; the storage answers Range requests with 206 Partial Content, so playback starts without a full download.',
   })
-  @ApiResponse({ status: 302, description: 'Redirect to a short-lived presigned storage URL (Location header)' })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
-  @ApiResponse({ status: 409, description: 'Video is not ready (VIDEO_NOT_READY)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 302,
+    description:
+      'Redirect to a short-lived presigned storage URL (Location header)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Video is not ready (VIDEO_NOT_READY)',
+    schema: errorEnvelope,
+  })
   async stream(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
@@ -174,12 +249,29 @@ export class VideosController {
   @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Download a video',
-    description: 'Redirects to a presigned URL of the original file served with Content-Disposition: attachment and the original file name.',
+    description:
+      'Redirects to a presigned URL of the original file served with Content-Disposition: attachment and the original file name.',
   })
-  @ApiResponse({ status: 302, description: 'Redirect to a short-lived presigned storage URL (Location header)' })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
-  @ApiResponse({ status: 409, description: 'Video is not ready (VIDEO_NOT_READY)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 302,
+    description:
+      'Redirect to a short-lived presigned storage URL (Location header)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Video is not ready (VIDEO_NOT_READY)',
+    schema: errorEnvelope,
+  })
   async download(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
@@ -194,12 +286,29 @@ export class VideosController {
   @ApiBearerAuth('access-token')
   @ApiOperation({
     summary: 'Get the video thumbnail',
-    description: 'Redirects to a presigned URL of the JPEG thumbnail generated by the worker.',
+    description:
+      'Redirects to a presigned URL of the JPEG thumbnail generated by the worker.',
   })
-  @ApiResponse({ status: 302, description: 'Redirect to a short-lived presigned storage URL (Location header)' })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token', schema: errorEnvelope })
-  @ApiResponse({ status: 404, description: 'Video not found (VIDEO_NOT_FOUND)', schema: errorEnvelope })
-  @ApiResponse({ status: 409, description: 'Video is not ready (VIDEO_NOT_READY)', schema: errorEnvelope })
+  @ApiResponse({
+    status: 302,
+    description:
+      'Redirect to a short-lived presigned storage URL (Location header)',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found (VIDEO_NOT_FOUND)',
+    schema: errorEnvelope,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Video is not ready (VIDEO_NOT_READY)',
+    schema: errorEnvelope,
+  })
   async thumbnail(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,

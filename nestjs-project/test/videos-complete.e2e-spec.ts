@@ -58,7 +58,9 @@ describe('videos-complete', () => {
       .set('Authorization', `Bearer ${owner.accessToken}`);
 
   const getVideo = (publicId: string) =>
-    ctx.dataSource.getRepository(Video).findOneByOrFail({ public_id: publicId });
+    ctx.dataSource
+      .getRepository(Video)
+      .findOneByOrFail({ public_id: publicId });
 
   // 1. Conclusão bem-sucedida
 
@@ -83,7 +85,9 @@ describe('videos-complete', () => {
     const second = await complete(draft.publicId).expect(200);
 
     expect(second.body.status).toBe('uploaded');
-    expect(await queue.getJobCountByTypes('waiting', 'delayed', 'active')).toBe(1);
+    expect(await queue.getJobCountByTypes('waiting', 'delayed', 'active')).toBe(
+      1,
+    );
   });
 
   // 2. Falhas de conclusão

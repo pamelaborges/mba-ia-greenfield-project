@@ -4,10 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Queue } from 'bullmq';
 import queueConfig from '../config/queue.config';
-import {
-  QUEUE_JOBS,
-  VIDEO_PROCESSING_QUEUE,
-} from '../queue/queue.constants';
+import { QUEUE_JOBS, VIDEO_PROCESSING_QUEUE } from '../queue/queue.constants';
 import { QueueModule } from '../queue/queue.module';
 import { VideoProcessingProducer } from './video-processing.producer';
 

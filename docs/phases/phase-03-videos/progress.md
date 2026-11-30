@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
-**SIs:** 14/15 completed
+**Status:** completed
+**SIs:** 15/15 completed
 
 ### SI-03.1 — Infra: dependências, imagens e serviços de storage e fila no Compose
 - **Status:** completed
@@ -99,6 +99,10 @@
   - O e2e de entrega sobe `AppModule` + `VideoProcessingModule` no mesmo `TestingModule` (worker in-process no prefixo de teste), então o fluxo da fase é exercitado sem depender do container `video-worker`.
 
 ### SI-03.15 — Documentação de IA e contrato OpenAPI da fase
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** openapi-export.integration-spec passing; verificação final: 240/240 unit+integração (43 suítes), 75/75 e2e (8 suítes), tsc 0, lint 0 erros
+- **Observations:**
+  - O `openapi:export` roda via `ts-node`, sem o transformer do plugin do Swagger (por isso os DTOs de auth já saíam com `properties: {}`). Os DTOs de vídeo receberam `@ApiProperty` explícito para o contrato sair completo.
+  - Os 3 erros de lint do código novo foram corrigidos; restam 226 warnings, a maioria em arquivos que já existiam. Nos e2e novos, os warnings são `res.body` como `any`, o mesmo padrão do `auth.e2e-spec`.
+  - `npm run build` falha com `ENOSPC` (limite de inotify watchers do host, por causa do `watchAssets: true`) **também na baseline**: é limitação do ambiente. A compilação conclui (`dist/main.js`, `dist/worker.js`).
+  - A skill `testing-guide-nestjs-project/SKILL.md` foi editada por exigência da TD-12; ela é fonte no `sources_mtime` do `context.md`, então um `/plan-context` futuro da fase vai acusar staleness (esperado depois da implementação).

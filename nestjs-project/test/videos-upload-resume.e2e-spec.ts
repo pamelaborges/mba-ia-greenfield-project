@@ -68,7 +68,9 @@ describe('videos-upload-resume', () => {
     const res = await getUpload(owner.accessToken).expect(200);
 
     expect(res.body.uploadedParts).toEqual([1]);
-    expect(res.body.parts.map((p: { partNumber: number }) => p.partNumber)).toEqual([2, 3]);
+    expect(
+      res.body.parts.map((p: { partNumber: number }) => p.partNumber),
+    ).toEqual([2, 3]);
   });
 
   it('resumed-urls-accept-missing-parts', async () => {

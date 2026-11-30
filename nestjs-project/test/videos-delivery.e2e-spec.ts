@@ -41,7 +41,9 @@ describe('videos-delivery', () => {
 
   afterAll(async () => {
     for (const name of [VIDEO_PROCESSING_QUEUE, VIDEO_MAINTENANCE_QUEUE]) {
-      await ctx.moduleFixture.get<Queue>(getQueueToken(name)).obliterate({ force: true });
+      await ctx.moduleFixture
+        .get<Queue>(getQueueToken(name))
+        .obliterate({ force: true });
     }
     await ctx.app.close();
     await rm(dirname(samplePath), { recursive: true, force: true });
@@ -62,18 +64,32 @@ describe('videos-delivery', () => {
     const created = await api()
       .post('/videos')
       .set(auth(owner.accessToken))
-      .send({ fileName: 'aula.mp4', fileSize: sample.length, contentType: 'video/mp4' })
+      .send({
+        fileName: 'aula.mp4',
+        fileSize: sample.length,
+        contentType: 'video/mp4',
+      })
       .expect(201);
     const { publicId, parts, partSize } = created.body;
-    expect(await putParts(parts, sample, partSize)).toEqual(parts.map(() => 200));
-    await api().post(`/videos/${publicId}/complete`).set(auth(owner.accessToken)).expect(200);
+    expect(await putParts(parts, sample, partSize)).toEqual(
+      parts.map(() => 200),
+    );
+    await api()
+      .post(`/videos/${publicId}/complete`)
+      .set(auth(owner.accessToken))
+      .expect(200);
 
     const deadline = Date.now() + READY_TIMEOUT_MS;
     for (;;) {
-      const res = await api().get(`/videos/${publicId}`).set(auth(owner.accessToken)).expect(200);
+      const res = await api()
+        .get(`/videos/${publicId}`)
+        .set(auth(owner.accessToken))
+        .expect(200);
       if (res.body.status === 'ready') return publicId;
       if (res.body.status === 'failed' || Date.now() > deadline) {
-        throw new Error(`video ended as ${res.body.status} (${res.body.failureReason})`);
+        throw new Error(
+          `video ended as ${res.body.status} (${res.body.failureReason})`,
+        );
       }
       await new Promise((r) => setTimeout(r, 250));
     }
@@ -107,8 +123,13 @@ describe('videos-delivery', () => {
   it('stream-redirects-and-serves-range', async () => {
     const publicId = await uploadAndWaitReady();
 
-    const res = await api().get(`/videos/${publicId}/stream`).set(auth(owner.accessToken)).expect(302);
-    const media = await fetch(res.headers.location, { headers: { Range: 'bytes=0-1023' } });
+    const res = await api()
+      .get(`/videos/${publicId}/stream`)
+      .set(auth(owner.accessToken))
+      .expect(302);
+    const media = await fetch(res.headers.location, {
+      headers: { Range: 'bytes=0-1023' },
+    });
 
     expect(media.status).toBe(206);
     expect(media.headers.get('content-range')).toMatch(/^bytes 0-1023\//);
@@ -118,7 +139,10 @@ describe('videos-delivery', () => {
   it('download-redirects-with-attachment', async () => {
     const publicId = await uploadAndWaitReady();
 
-    const res = await api().get(`/videos/${publicId}/download`).set(auth(owner.accessToken)).expect(302);
+    const res = await api()
+      .get(`/videos/${publicId}/download`)
+      .set(auth(owner.accessToken))
+      .expect(302);
     const media = await fetch(res.headers.location);
 
     expect(media.status).toBe(200);
@@ -129,7 +153,10 @@ describe('videos-delivery', () => {
   it('thumbnail-redirects-to-jpeg', async () => {
     const publicId = await uploadAndWaitReady();
 
-    const res = await api().get(`/videos/${publicId}/thumbnail`).set(auth(owner.accessToken)).expect(302);
+    const res = await api()
+      .get(`/videos/${publicId}/thumbnail`)
+      .set(auth(owner.accessToken))
+      .expect(302);
     const image = await fetch(res.headers.location);
     const bytes = Buffer.from(await image.arrayBuffer());
 
@@ -143,7 +170,10 @@ describe('videos-delivery', () => {
   it('not-ready-gets-409', async () => {
     const publicId = await insertVideo(VideoStatus.PROCESSING);
 
-    const res = await api().get(`/videos/${publicId}/stream`).set(auth(owner.accessToken)).expect(409);
+    const res = await api()
+      .get(`/videos/${publicId}/stream`)
+      .set(auth(owner.accessToken))
+      .expect(409);
 
     expect(res.body.error).toBe('VIDEO_NOT_READY');
   });
@@ -151,7 +181,10 @@ describe('videos-delivery', () => {
   it('other-user-gets-404', async () => {
     const publicId = await insertVideo(VideoStatus.READY);
 
-    const res = await api().get(`/videos/${publicId}/download`).set(auth(other.accessToken)).expect(404);
+    const res = await api()
+      .get(`/videos/${publicId}/download`)
+      .set(auth(other.accessToken))
+      .expect(404);
 
     expect(res.body.error).toBe('VIDEO_NOT_FOUND');
   });

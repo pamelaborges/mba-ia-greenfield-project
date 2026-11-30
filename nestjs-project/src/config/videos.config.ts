@@ -8,7 +8,10 @@ const toInt = (value: string | undefined, fallback: number): number =>
 
 export default registerAs('videos', () => ({
   maxFileSizeBytes: toInt(process.env.VIDEO_MAX_FILE_SIZE_BYTES, 10737418240),
-  uploadPartSizeBytes: toInt(process.env.VIDEO_UPLOAD_PART_SIZE_BYTES, 67108864),
+  uploadPartSizeBytes: toInt(
+    process.env.VIDEO_UPLOAD_PART_SIZE_BYTES,
+    67108864,
+  ),
   allowedContentTypes: (
     process.env.VIDEO_ALLOWED_CONTENT_TYPES || DEFAULT_ALLOWED_CONTENT_TYPES
   )
@@ -22,5 +25,8 @@ export default registerAs('videos', () => ({
     3600,
   ),
   draftTtlHours: toInt(process.env.VIDEO_DRAFT_TTL_HOURS, 24),
-  draftSweepIntervalMs: toInt(process.env.VIDEO_DRAFT_SWEEP_INTERVAL_MS, 3600000),
+  draftSweepIntervalMs: toInt(
+    process.env.VIDEO_DRAFT_SWEEP_INTERVAL_MS,
+    3600000,
+  ),
 }));

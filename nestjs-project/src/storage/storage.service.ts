@@ -89,7 +89,10 @@ export class StorageService implements OnModuleInit {
     }
   }
 
-  async createMultipartUpload(key: string, contentType: string): Promise<string> {
+  async createMultipartUpload(
+    key: string,
+    contentType: string,
+  ): Promise<string> {
     const { UploadId } = await this.s3.send(
       new CreateMultipartUploadCommand({
         Bucket: this.bucket,
@@ -121,7 +124,10 @@ export class StorageService implements OnModuleInit {
     );
   }
 
-  async listUploadedParts(key: string, uploadId: string): Promise<UploadedPart[]> {
+  async listUploadedParts(
+    key: string,
+    uploadId: string,
+  ): Promise<UploadedPart[]> {
     const parts: UploadedPart[] = [];
     let marker: string | undefined;
     for (;;) {
@@ -193,7 +199,11 @@ export class StorageService implements OnModuleInit {
     }
   }
 
-  async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+  async putObject(
+    key: string,
+    body: Buffer,
+    contentType: string,
+  ): Promise<void> {
     await this.s3.send(
       new PutObjectCommand({
         Bucket: this.bucket,
@@ -205,10 +215,15 @@ export class StorageService implements OnModuleInit {
   }
 
   async deleteObject(key: string): Promise<void> {
-    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    await this.s3.send(
+      new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
   }
 
-  async presignGetObject(key: string, options: PresignGetOptions): Promise<string> {
+  async presignGetObject(
+    key: string,
+    options: PresignGetOptions,
+  ): Promise<string> {
     const client = options.signer === 'public' ? this.publicSigner : this.s3;
     return getSignedUrl(
       client,

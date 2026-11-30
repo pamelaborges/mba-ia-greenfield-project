@@ -17,10 +17,7 @@ import {
   cleanAllTables,
   createTestDataSource,
 } from '../test/create-test-data-source';
-import {
-  generateFakeVideo,
-  generateSampleVideo,
-} from '../test/video-fixtures';
+import { generateFakeVideo, generateSampleVideo } from '../test/video-fixtures';
 import { User } from '../users/entities/user.entity';
 import { Video } from '../videos/entities/video.entity';
 import { VideoStatus, buildSourceKey } from '../videos/videos.constants';
@@ -70,7 +67,9 @@ describe('VideoProcessingService (integration: DB + MinIO + FFmpeg)', () => {
   }, 60000);
 
   afterAll(async () => {
-    await Promise.all(tmpDirs.map((d) => rm(d, { recursive: true, force: true })));
+    await Promise.all(
+      tmpDirs.map((d) => rm(d, { recursive: true, force: true })),
+    );
     await module.close();
   });
 
@@ -138,17 +137,22 @@ describe('VideoProcessingService (integration: DB + MinIO + FFmpeg)', () => {
   it('markFailed records the reason but never downgrades a ready video', async () => {
     const pending = await uploadedVideo(sample);
     const ready = await uploadedVideo(sample);
-    await videoRepository.update({ id: ready.id }, { status: VideoStatus.READY });
+    await videoRepository.update(
+      { id: ready.id },
+      { status: VideoStatus.READY },
+    );
 
     await service.markFailed(pending.id, 'PROCESSING_FAILED');
     await service.markFailed(ready.id, 'PROCESSING_FAILED');
 
-    expect(await videoRepository.findOneByOrFail({ id: pending.id })).toMatchObject({
+    expect(
+      await videoRepository.findOneByOrFail({ id: pending.id }),
+    ).toMatchObject({
       status: VideoStatus.FAILED,
       failure_reason: 'PROCESSING_FAILED',
     });
-    expect((await videoRepository.findOneByOrFail({ id: ready.id })).status).toBe(
-      VideoStatus.READY,
-    );
+    expect(
+      (await videoRepository.findOneByOrFail({ id: ready.id })).status,
+    ).toBe(VideoStatus.READY);
   });
 });

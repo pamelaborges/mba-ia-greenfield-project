@@ -13,6 +13,9 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Redis (queue broker):** `docker compose exec redis redis-cli ping` — expect `PONG`
+- **MinIO (object storage):** `curl -f http://localhost:9000/minio/health/live` — expect `200` (console at `http://localhost:9001`, user/password from `S3_ACCESS_KEY` / `S3_SECRET_KEY`)
+- **Video worker:** `docker compose logs video-worker` — expect `Video worker started`
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -32,8 +35,14 @@ docker compose exec nestjs-api npm run start:dev
 ```
 
 Services:
-- `nestjs-api` — NestJS API, port `3000`
+- `nestjs-api` — NestJS API, port `3000` (host port overridable with `API_HOST_PORT`, e.g. `API_HOST_PORT=3002 docker compose up -d` when 3000 is taken)
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — SMTP capture, ports `1025` (SMTP) / `8025` (UI)
+- `minio` — S3-compatible object storage, ports `9000` (API) / `9001` (console). Image `pgsty/minio` (community fork; upstream `minio/minio` images are no longer published). Bucket `S3_BUCKET` is created by the app on boot.
+- `redis` — BullMQ broker, no host port (only reachable inside the Compose network)
+- `video-worker` — standalone video worker (`Dockerfile.worker`: Node + FFmpeg), runs `npm run start:worker:dev`, no HTTP port. It runs through `ts-node` without watch: after changing worker code run `docker compose restart video-worker`.
+
+`Dockerfile.dev` also installs `ffmpeg`, because the test suite runs in `nestjs-api` and exercises the worker code against the real binary.
 
 All verification and teardown commands run on the **host machine**:
 
@@ -62,11 +71,14 @@ docker compose down
 npm run start:dev                        # Dev server with hot-reload
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
+npm run start:worker                     # Run the compiled video worker (dist/worker.js)
+npm run start:worker:dev                 # Run the video worker from source (used by the video-worker service)
+npm run openapi:export                   # Regenerate openapi.json
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
 npm run test:cov                         # Coverage report
-npm run test:e2e                         # End-to-end tests (always with --runInBand)
+npm run test:e2e                         # End-to-end tests (script already passes --runInBand)
 
 npx tsc --noEmit                         # Type-check (required before declaring a task done)
 npm run lint                             # ESLint with auto-fix
@@ -155,6 +167,22 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 - **Decorators:** `emitDecoratorMetadata` + `experimentalDecorators` enabled — required for NestJS DI
 - **Prettier:** single quotes, trailing commas everywhere
 - **ESLint:** `no-explicit-any` allowed; `no-floating-promises` and `no-unsafe-argument` are warnings
+
+## Videos Module (Phase 03)
+
+- `src/videos/` — `VideosModule`: `Video` entity (`videos` table), `VideosController` (all routes JWT-protected, owner-only), `VideosService` (draft creation, upload resume, completion), `VideoDeliveryService` (presigned redirects), `VideoProcessingProducer` (enqueues `process-video` with `jobId = videoId`).
+- `src/storage/` — `StorageModule`/`StorageService` over `@aws-sdk/client-s3`: two clients, `S3_ENDPOINT` (internal, used by API and worker) and `S3_PUBLIC_ENDPOINT` (only signs URLs handed to clients). Both use `requestChecksumCalculation/responseChecksumValidation: 'WHEN_REQUIRED'`, otherwise presigned URLs require checksum headers plain HTTP clients do not send.
+- `src/queue/` — `QueueModule` (BullMQ on Redis): queues `video-processing` (`process-video`, 3 attempts, exponential backoff) and `video-maintenance` (`sweep-stale-drafts` scheduler). Key prefix = `QUEUE_PREFIX`.
+- `src/video-processing/` — worker-only code, imported by `WorkerModule` (`src/worker.module.ts`, entry `src/worker.ts`), never by `AppModule`: `FfmpegService` (`spawn` of `ffprobe`/`ffmpeg`), `VideoProcessingService` + `VideoProcessor`, `StaleDraftSweeperService` + `StaleDraftProcessor` + `StaleDraftSchedulerService`.
+- `src/config/root-modules.ts` — config + TypeORM root modules shared by `AppModule` and `WorkerModule`.
+
+Endpoints: `POST /videos`, `GET /videos/:publicId/upload`, `POST /videos/:publicId/complete`, `GET /videos/:publicId`, `GET /videos/:publicId/stream|download|thumbnail` (302 to presigned GET).
+
+Storage keys: `videos/{id}/original.{ext}` and `videos/{id}/thumbnail.jpg` in a single bucket. Status: `draft → uploaded → processing → ready | failed`.
+
+### Testing with storage, queue and FFmpeg
+
+Tests use the **real** MinIO, Redis and FFmpeg of the Compose stack (no filesystem adapter, no queue mocks). `src/test/setup-test-env.ts` (loaded by both Jest configs) sets `QUEUE_PREFIX=streamtube-test` (the `video-worker` container never consumes test jobs), signs presigned URLs for the internal endpoint and uses 5 MiB parts. `src/test/video-fixtures.ts` generates real sample videos with `ffmpeg`. The full upload → worker → delivery flow is covered by `test/videos-delivery.e2e-spec.ts`, which boots `AppModule` + `VideoProcessingModule` in-process. E2E scenario specs live in `specs/*.plan.md`.
 
 ## REST Conventions
 

@@ -31,7 +31,8 @@ describe('VideoDeliveryService', () => {
   const video = (status: VideoStatus) => ({
     status,
     source_key: 'videos/v/original.mp4',
-    thumbnail_key: status === VideoStatus.READY ? 'videos/v/thumbnail.jpg' : null,
+    thumbnail_key:
+      status === VideoStatus.READY ? 'videos/v/thumbnail.jpg' : null,
     original_file_name: 'aula final.mp4',
   });
 
@@ -52,11 +53,14 @@ describe('VideoDeliveryService', () => {
 
     await service.getStreamUrl('pub', 'user');
 
-    expect(storage.presignGetObject).toHaveBeenCalledWith('videos/v/original.mp4', {
-      expiresIn: 300,
-      signer: 'public',
-      contentDisposition: undefined,
-    });
+    expect(storage.presignGetObject).toHaveBeenCalledWith(
+      'videos/v/original.mp4',
+      {
+        expiresIn: 300,
+        signer: 'public',
+        contentDisposition: undefined,
+      },
+    );
   });
 
   it('should presign the original as an attachment for download', async () => {
@@ -67,7 +71,9 @@ describe('VideoDeliveryService', () => {
     expect(storage.presignGetObject).toHaveBeenCalledWith(
       'videos/v/original.mp4',
       expect.objectContaining({
-        contentDisposition: expect.stringContaining('attachment; filename="aula final.mp4"'),
+        contentDisposition: expect.stringContaining(
+          'attachment; filename="aula final.mp4"',
+        ),
       }),
     );
   });

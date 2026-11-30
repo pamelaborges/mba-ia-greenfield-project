@@ -57,7 +57,8 @@ describe('VideosService', () => {
     channelsService.findByUserId.mockResolvedValue({ id: 'channel-1' });
     storage.createMultipartUpload.mockResolvedValue('upload-1');
     storage.presignUploadPart.mockImplementation(
-      (_key: string, _id: string, n: number) => Promise.resolve(`https://s3/part-${n}`),
+      (_key: string, _id: string, n: number) =>
+        Promise.resolve(`https://s3/part-${n}`),
     );
     videoRepository.insert.mockResolvedValue(undefined);
     videoRepository.findOneByOrFail.mockImplementation(({ id }) =>
@@ -90,7 +91,10 @@ describe('VideosService', () => {
   describe('initiateUpload', () => {
     it('should reject files above the size limit without opening an upload', async () => {
       await expect(
-        service.initiateUpload('user-1', dto({ fileSize: config.maxFileSizeBytes + 1 })),
+        service.initiateUpload(
+          'user-1',
+          dto({ fileSize: config.maxFileSizeBytes + 1 }),
+        ),
       ).rejects.toBeInstanceOf(FileTooLargeException);
       expect(storage.createMultipartUpload).not.toHaveBeenCalled();
       expect(videoRepository.insert).not.toHaveBeenCalled();
@@ -98,13 +102,19 @@ describe('VideosService', () => {
 
     it('should reject content types outside the allowlist', async () => {
       await expect(
-        service.initiateUpload('user-1', dto({ contentType: 'application/pdf' })),
+        service.initiateUpload(
+          'user-1',
+          dto({ contentType: 'application/pdf' }),
+        ),
       ).rejects.toBeInstanceOf(UnsupportedVideoTypeException);
     });
 
     it('should reject a known video type disabled by configuration', async () => {
       await expect(
-        service.initiateUpload('user-1', dto({ contentType: 'video/quicktime' })),
+        service.initiateUpload(
+          'user-1',
+          dto({ contentType: 'video/quicktime' }),
+        ),
       ).rejects.toBeInstanceOf(UnsupportedVideoTypeException);
     });
 
@@ -115,7 +125,9 @@ describe('VideosService', () => {
       expect(session.video.part_count).toBe(3);
       expect(session.video.title).toBe('Minha Aula');
       expect(session.video.channel_id).toBe('channel-1');
-      expect(session.video.source_key).toMatch(/^videos\/[0-9a-f-]{36}\/original\.mp4$/);
+      expect(session.video.source_key).toMatch(
+        /^videos\/[0-9a-f-]{36}\/original\.mp4$/,
+      );
       expect(session.parts.map((p) => p.partNumber)).toEqual([1, 2, 3]);
       expect(storage.presignUploadPart).toHaveBeenCalledWith(
         session.video.source_key,
@@ -126,7 +138,10 @@ describe('VideosService', () => {
     });
 
     it('should keep an explicit title', async () => {
-      const session = await service.initiateUpload('user-1', dto({ title: 'Outro' }));
+      const session = await service.initiateUpload(
+        'user-1',
+        dto({ title: 'Outro' }),
+      );
 
       expect(session.video.title).toBe('Outro');
     });
@@ -139,7 +154,9 @@ describe('VideosService', () => {
       await service.initiateUpload('user-1', dto());
 
       expect(videoRepository.insert).toHaveBeenCalledTimes(2);
-      const [first, second] = videoRepository.insert.mock.calls.map((c) => c[0]);
+      const [first, second] = videoRepository.insert.mock.calls.map(
+        (c) => c[0],
+      );
       expect(first.public_id).not.toBe(second.public_id);
     });
 
@@ -147,7 +164,9 @@ describe('VideosService', () => {
       const failure = new Error('db down');
       videoRepository.insert.mockRejectedValue(failure);
 
-      await expect(service.initiateUpload('user-1', dto())).rejects.toBe(failure);
+      await expect(service.initiateUpload('user-1', dto())).rejects.toBe(
+        failure,
+      );
       expect(storage.abortMultipartUpload).toHaveBeenCalledWith(
         expect.stringMatching(/^videos\/.+\/original\.mp4$/),
         'upload-1',

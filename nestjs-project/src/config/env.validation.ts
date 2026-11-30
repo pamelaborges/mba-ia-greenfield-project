@@ -42,5 +42,8 @@ export const envValidationSchema = Joi.object({
   VIDEO_DELIVERY_URL_TTL_SECONDS: Joi.number().integer().min(1).default(300),
   VIDEO_PROCESSING_URL_TTL_SECONDS: Joi.number().integer().min(1).default(3600),
   VIDEO_DRAFT_TTL_HOURS: Joi.number().integer().min(1).default(24),
-  VIDEO_DRAFT_SWEEP_INTERVAL_MS: Joi.number().integer().min(1000).default(3600000),
+  VIDEO_DRAFT_SWEEP_INTERVAL_MS: Joi.number()
+    .integer()
+    .min(1000)
+    .default(3600000),
 });
