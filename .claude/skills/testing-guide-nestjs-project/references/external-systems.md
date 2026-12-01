@@ -37,89 +37,58 @@ How each external system is handled in tests. These strategies were confirmed wi
 
 ---
 
-## Object Storage — Local Filesystem
+## Object Storage — Real MinIO (Docker)
 
-**Strategy:** Local filesystem storage in development and tests. S3 in production.
+**Strategy:** Real S3-compatible storage — the `minio` service of `compose.yaml` — in development **and** in every test layer. S3 in production. Decided in `phase-03-videos/TD-12`: the risk of the storage integration lives in presigned multipart uploads, `Range` → `206` delivery and checksum/signature behavior, none of which a filesystem adapter can reproduce.
 
-**Approach:**
-- The storage layer should use an abstraction (e.g., `StorageService` interface) that allows switching between local filesystem and S3
-- In tests, use the local filesystem adapter — no mocking needed
-- Use a temporary directory for test uploads: `os.tmpdir()` or a dedicated `test-uploads/` directory
-- Clean up test files in `afterAll`
+**How tests use it:**
+- Import the real `StorageModule` (`src/storage/`) with a global `ConfigModule` loading `storageConfig`; call `module.init()` so `StorageService.onModuleInit` creates the bucket.
+- Exercise presigned URLs with plain `fetch` (PUT of parts, GET with `Range`) — exactly what a browser does.
+- `src/test/setup-test-env.ts` sets `S3_PUBLIC_ENDPOINT = S3_ENDPOINT`: tests run inside the Compose network, where the public host (`localhost:9000`) is unreachable.
+- Use unique keys per test (`test/storage/<uuid>/...` or `videos/<uuid>/...`) and delete them in `afterAll` when they are not tied to DB rows.
+
+**Integration test (excerpt from `src/storage/storage.service.integration-spec.ts`):**
+```typescript
+const uploadId = await storage.createMultipartUpload(key, 'video/mp4');
+const url = await storage.presignUploadPart(key, uploadId, 1, 300);
+const res = await fetch(url, { method: 'PUT', body: new Uint8Array(part) });
+expect(res.status).toBe(200);
+const parts = await storage.listUploadedParts(key, uploadId);
+await storage.completeMultipartUpload(key, uploadId, parts);
+expect(await storage.headObject(key)).toMatchObject({ contentLength: part.length });
+```
+
+**Gotcha:** S3 clients must use `requestChecksumCalculation/responseChecksumValidation: 'WHEN_REQUIRED'` — with the SDK default, presigned URLs demand checksum headers that plain HTTP clients never send.
+
+---
+
+## Message Queue — BullMQ on Redis (Docker)
+
+**Strategy:** Real BullMQ queues on the `redis` service of `compose.yaml` (`phase-03-videos/TD-01`, `TD-12`).
+
+**Test isolation:**
+- `src/test/setup-test-env.ts` sets `QUEUE_PREFIX=streamtube-test`, so the `video-worker` container (prefix `streamtube`) never consumes jobs created by tests.
+- Clean queues with `queue.obliterate({ force: true })` in `beforeEach`/`afterAll` — and only while the module (and its Redis connection) is still open.
+- Publisher tests: assert the job (`queue.getJob(jobId)`, `job.data`, `job.opts`).
+- Consumer tests: unit-test the processor's retry/give-up logic with a mocked service; integration-test the service the processor delegates to; for the full flow, boot `AppModule` + `VideoProcessingModule` in the same `TestingModule` (in-process worker) as `test/videos-delivery.e2e-spec.ts` does.
 
 **Setup pattern:**
 ```typescript
-// In test module setup
-{
-  provide: 'STORAGE_CONFIG',
-  useValue: {
-    driver: 'local',
-    basePath: path.join(os.tmpdir(), 'streamtube-test-uploads'),
-  },
-}
-```
-
-**Integration test:**
-```typescript
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-
-describe('StorageService (integration)', () => {
-  const testDir = path.join(os.tmpdir(), 'streamtube-test-uploads');
-
-  afterAll(() => {
-    fs.rmSync(testDir, { recursive: true, force: true });
-  });
-
-  it('should upload and retrieve a file', async () => {
-    const buffer = Buffer.from('test content');
-    const key = await storageService.upload(buffer, 'test.txt');
-
-    const retrieved = await storageService.get(key);
-    expect(retrieved.toString()).toBe('test content');
-  });
-});
+const module = await Test.createTestingModule({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [queueConfig] }),
+    QueueModule, // BullModule.forRootAsync(queueConfig) + registerQueue(...)
+  ],
+  providers: [VideoProcessingProducer],
+}).compile();
+const queue = module.get<Queue>(getQueueToken(VIDEO_PROCESSING_QUEUE));
 ```
 
 ---
 
-## Message Queue — Real (Docker)
+## FFmpeg — Real Binary
 
-**Strategy:** Real message broker in Docker. The specific technology is TBD per the architecture diagram (likely BullMQ with Redis or RabbitMQ).
-
-**When the queue technology is chosen, configure:**
-- A queue broker service in `compose.yaml` (e.g., Redis for BullMQ, RabbitMQ for AMQP)
-- Test isolation: use dedicated test queues or clean queues between tests
-- For publisher tests: assert the job is enqueued with correct data
-- For consumer tests: submit a job and assert the processing outcome
-
-**Setup pattern (BullMQ example):**
-```typescript
-// In test module
-BullModule.forRoot({
-  connection: {
-    host: process.env.REDIS_HOST ?? 'localhost',
-    port: Number(process.env.REDIS_PORT ?? 6379),
-  },
-}),
-BullModule.registerQueue({ name: 'video-processing' }),
-```
-
-```typescript
-describe('VideoService (integration - queue)', () => {
-  it('should enqueue a processing job on upload', async () => {
-    await videoService.upload(videoData);
-
-    const queue = module.get<Queue>(getQueueToken('video-processing'));
-    const jobs = await queue.getJobs(['waiting']);
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0].data).toEqual(
-      expect.objectContaining({ videoId: expect.any(String) }),
-    );
-  });
-});
-```
+The worker shells out to `ffprobe`/`ffmpeg`. Both `Dockerfile.dev` (where tests run) and `Dockerfile.worker` install the binary. Generate real sample media with `src/test/video-fixtures.ts` (`generateSampleVideo`, `generateFakeVideo`) instead of committing video files.
 
 ---
 

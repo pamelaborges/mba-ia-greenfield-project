@@ -1,0 +1,10 @@
+FROM node:25.6.0-slim
+
+# The video worker shells out to ffprobe/ffmpeg (child_process.spawn).
+RUN apt update && apt install -y procps ffmpeg && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /home/node/app
+
+USER node
+
+CMD [ "npm", "run", "start:worker" ]
